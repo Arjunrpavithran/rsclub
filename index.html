@@ -1,0 +1,2147 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Royal Warriors Cricket Club — Fund Management Portal</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            cricket: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              900: '#064e3b',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(16, 185, 129, 0.6);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
+
+  <!-- ===================================================================== -->
+  <!-- 1. ADMIN LOGIN SCREEN (Locks entire portal until authenticated)       -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950 via-slate-950 to-slate-950 p-4">
+    <div class="w-full max-w-md bg-slate-900/90 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl p-6 sm:p-8">
+      <!-- Brand Header -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shadow-emerald-900/50 mb-4">
+          <i data-lucide="shield-check" class="w-8 h-8 text-white"></i>
+        </div>
+        <h1 id="login-club-name" class="text-2xl font-extrabold text-white tracking-tight">Royal Warriors Cricket Club</h1>
+        <p class="text-sm text-slate-400 mt-1">Admin-Only Fund Management Portal</p>
+      </div>
+
+      <!-- Loading state while Firebase initializes -->
+      <div id="login-loading" class="hidden flex items-center justify-center gap-2 py-3 mb-4 text-emerald-400 text-sm">
+        <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+        <span>Connecting to club database...</span>
+      </div>
+
+      <!-- Login Form -->
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Admin Username</label>
+          <div class="relative">
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="login-username" required autocomplete="username" placeholder="Enter admin username"
+              class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Password</label>
+          <div class="relative">
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+            <input type="password" id="login-password" required autocomplete="current-password" placeholder="Enter password"
+              class="w-full pl-10 pr-4 py-3 rounded-xl bg-slate-800/80 border border-slate-700 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-sm" />
+          </div>
+        </div>
+
+        <div id="login-error" class="hidden text-xs text-rose-400 bg-rose-950/50 border border-rose-800/60 rounded-xl px-3.5 py-2.5 flex items-center gap-2">
+          <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+          <span>Invalid username or password. Please try again.</span>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-emerald-900/40 transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Sign In to Admin Portal</span>
+        </button>
+      </form>
+
+      <div id="login-default-hint" class="mt-5 pt-4 border-t border-slate-800 text-center">
+        <p class="text-xs text-slate-400">Default Credentials: <span class="text-emerald-400 font-mono">admin</span> / <span class="text-emerald-400 font-mono">admin123</span></p>
+        <p class="text-[11px] text-slate-500 mt-1">You can change these anytime in Admin Settings.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 2. MAIN PORTAL SHELL (Hidden until logged in)                         -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 z-30">
+      <!-- Club Brand -->
+      <div class="p-5 border-b border-slate-200 dark:border-slate-800 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shadow-md shrink-0">
+          <i data-lucide="trophy" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h2 id="sidebar-club-name" class="font-bold text-sm text-slate-900 dark:text-white truncate">Royal Warriors Cricket Club</h2>
+          <span class="text-[11px] font-medium text-emerald-600 dark:text-emerald-400">Club Treasury Portal</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+        <button data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Visual Dashboard</span>
+        </button>
+        <button data-tab="members" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="users" class="w-4 h-4"></i>
+          <span>Members &amp; Dues</span>
+        </button>
+        <button data-tab="transactions" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span>Transactions Ledger</span>
+        </button>
+        <button data-tab="backup" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="database-backup" class="w-4 h-4"></i>
+          <span>Backup &amp; Export</span>
+        </button>
+        <button data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Admin Settings</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="p-4 border-t border-slate-200 dark:border-slate-800 space-y-2">
+        <div class="flex items-center justify-between text-xs px-2 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800/70">
+          <span class="text-slate-500 dark:text-slate-400">Admin</span>
+          <span id="sidebar-admin-user" class="font-semibold text-slate-700 dark:text-slate-200">admin</span>
+        </div>
+        <button id="sidebar-logout-btn" class="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="flex-1 lg:pl-64 flex flex-col min-h-screen pb-20 lg:pb-0">
+
+      <!-- Top Header -->
+      <header class="sticky top-0 z-20 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 sm:px-6 py-3">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="lg:hidden w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center text-white shrink-0">
+              <i data-lucide="trophy" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <h1 id="header-page-title" class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white truncate">Visual Dashboard</h1>
+              <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                <span id="cloud-sync-badge" class="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
+                  <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                  <span>Cloud Synced</span>
+                </span>
+                <span class="hidden sm:inline">•</span>
+                <span id="header-last-backup" class="hidden sm:inline">Last Backup: Never</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <!-- Theme Toggle -->
+            <button id="theme-toggle-btn" title="Toggle Dark/Light Theme"
+              class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+              <i id="theme-icon" data-lucide="sun" class="w-4 h-4"></i>
+            </button>
+            <!-- Mobile Logout -->
+            <button id="mobile-logout-btn" title="Logout"
+              class="lg:hidden p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition">
+              <i data-lucide="log-out" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dynamic Tab Content -->
+      <main class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- =============================================================== -->
+        <!-- TAB 1: VISUAL DASHBOARD                                         -->
+        <!-- =============================================================== -->
+        <section id="tab-dashboard" class="tab-section space-y-6">
+          <!-- Quick Actions Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm text-slate-500 dark:text-slate-400">Real-time financial overview for <span id="dash-club-name" class="font-semibold text-slate-700 dark:text-slate-200">Royal Warriors Cricket Club</span></p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="window.openTransactionModal('income')"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-sm transition">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span>Add Contribution</span>
+              </button>
+              <button onclick="window.openTransactionModal('expense')"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold shadow-sm transition">
+                <i data-lucide="minus-circle" class="w-4 h-4"></i>
+                <span>Add Expense</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <!-- Current Club Balance -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Current Club Balance</span>
+                <div class="w-9 h-9 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="wallet" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-balance" class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white">₹0</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Net available treasury funds</p>
+            </div>
+
+            <!-- Total Funds Collected -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Collected</span>
+                <div class="w-9 h-9 rounded-xl bg-teal-100 dark:bg-teal-950/80 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <i data-lucide="trending-up" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-income" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">₹0</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Contributions &amp; sponsorships</p>
+            </div>
+
+            <!-- Total Club Spend -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Club Spend</span>
+                <div class="w-9 h-9 rounded-xl bg-rose-100 dark:bg-rose-950/80 text-rose-600 dark:text-rose-400 flex items-center justify-center">
+                  <i data-lucide="trending-down" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-expense" class="text-2xl sm:text-3xl font-extrabold text-rose-600 dark:text-rose-400">₹0</div>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Grounds, gear, tournaments</p>
+            </div>
+
+            <!-- Pending Member Dues -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Pending Member Dues</span>
+                <div class="w-9 h-9 rounded-xl bg-amber-100 dark:bg-amber-950/80 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                </div>
+              </div>
+              <div id="kpi-dues" class="text-2xl sm:text-3xl font-extrabold text-amber-600 dark:text-amber-400">₹0</div>
+              <p id="kpi-active-members" class="text-xs text-slate-500 dark:text-slate-400 mt-1">0 active club members</p>
+            </div>
+          </div>
+
+          <!-- Charts Row 1: Monthly Income vs Expense & Expense Breakdown -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Monthly Income vs. Expense</h3>
+                <span class="text-xs text-slate-500 dark:text-slate-400">Grouped Comparison</span>
+              </div>
+              <div class="relative h-64 sm:h-72 w-full">
+                <canvas id="chart-monthly"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Expense Breakdown</h3>
+                <span class="text-xs text-slate-500 dark:text-slate-400">By Category</span>
+              </div>
+              <div class="relative h-64 sm:h-72 w-full flex items-center justify-center">
+                <canvas id="chart-categories"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Charts Row 2: Member Contributions & Recent Transactions -->
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Individual Member Contributions -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Individual Member Contributions</h3>
+                <span class="text-xs text-slate-500 dark:text-slate-400">Total Paid</span>
+              </div>
+              <div class="relative h-64 sm:h-72 w-full">
+                <canvas id="chart-members"></canvas>
+              </div>
+            </div>
+
+            <!-- Recent Transactions -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col">
+              <div class="flex items-center justify-between mb-4">
+                <h3 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">Recent Transactions</h3>
+                <button onclick="window.switchTab('transactions')" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">View All</button>
+              </div>
+              <div id="recent-transactions-list" class="space-y-2.5 flex-1 overflow-y-auto max-h-72 pr-1">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- TAB 2: MEMBERS & DUES                                           -->
+        <!-- =============================================================== -->
+        <section id="tab-members" class="tab-section hidden space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2 bg-slate-200/70 dark:bg-slate-800 p-1 rounded-xl">
+              <button id="subtab-roster-btn" onclick="window.switchMemberSubtab('roster')"
+                class="px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition">
+                Club Roster
+              </button>
+              <button id="subtab-splits-btn" onclick="window.switchMemberSubtab('splits')"
+                class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition">
+                Match / Monthly Splits
+              </button>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="window.openSplitModal()"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-sm font-semibold transition">
+                <i data-lucide="split" class="w-4 h-4"></i>
+                <span>Create Match / Monthly Split</span>
+              </button>
+              <button onclick="window.openMemberModal()"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>Add Member</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Roster Sub-View -->
+          <div id="members-roster-view" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Splits Sub-View -->
+          <div id="members-splits-view" class="hidden space-y-4">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- TAB 3: TRANSACTIONS LEDGER                                      -->
+        <!-- =============================================================== -->
+        <section id="tab-transactions" class="tab-section hidden space-y-5">
+          <!-- Filters Bar -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="relative flex-1 min-w-[200px]">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="filter-search" placeholder="Search notes, category, member..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="window.openTransactionModal('income')"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                  <i data-lucide="plus" class="w-4 h-4"></i> Income
+                </button>
+                <button onclick="window.openTransactionModal('expense')"
+                  class="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold transition">
+                  <i data-lucide="minus" class="w-4 h-4"></i> Expense
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <select id="filter-type" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="all">All Types</option>
+                <option value="income">Income Only</option>
+                <option value="expense">Expense Only</option>
+              </select>
+
+              <select id="filter-category" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="all">All Categories</option>
+              </select>
+
+              <select id="filter-member" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="all">All Members</option>
+              </select>
+
+              <select id="filter-mode" class="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="all">All Payment Modes</option>
+                <option value="UPI">UPI</option>
+                <option value="Cash">Cash</option>
+                <option value="Bank Transfer">Bank Transfer</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Transactions Table -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                    <th class="py-3.5 px-4">Date</th>
+                    <th class="py-3.5 px-4">Category &amp; Notes</th>
+                    <th class="py-3.5 px-4">Member</th>
+                    <th class="py-3.5 px-4">Mode</th>
+                    <th class="py-3.5 px-4 text-right">Amount</th>
+                    <th class="py-3.5 px-4 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="transactions-table-body" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
+                  <!-- Populated by JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4: BACKUP & EXPORT                                          -->
+        <!-- =============================================================== -->
+        <section id="tab-backup" class="tab-section hidden space-y-6">
+          <div class="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl p-6 text-white shadow-lg">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 class="text-xl font-bold flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-6 h-6"></i>
+                  <span>Zero-Cost Data Safety &amp; Backups</span>
+                </h2>
+                <p class="text-emerald-100 text-sm mt-1">Your club data is automatically synced to the cloud. Download local JSON or CSV backups anytime for 100% peace of mind.</p>
+              </div>
+              <div class="bg-white/15 backdrop-blur-sm rounded-xl px-4 py-3 text-xs space-y-1 shrink-0">
+                <div class="text-emerald-100">Last Manual Backup:</div>
+                <div id="backup-tab-last-date" class="font-bold text-sm text-white">Never</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Full JSON Backup & Restore -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                  <i data-lucide="file-json" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900 dark:text-white">Full Portal Backup (JSON)</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Includes members, transactions, splits &amp; settings</p>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button onclick="window.downloadFullBackup()"
+                  class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                  <span>Download Full Backup</span>
+                </button>
+                <label class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm font-semibold cursor-pointer transition">
+                  <i data-lucide="upload" class="w-4 h-4"></i>
+                  <span>Restore from JSON</span>
+                  <input type="file" id="restore-json-input" accept=".json" class="hidden" onchange="window.handleRestoreFile(event)" />
+                </label>
+              </div>
+            </div>
+
+            <!-- CSV Exports for Excel / Google Sheets -->
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-600 dark:text-teal-400 flex items-center justify-center">
+                  <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h3 class="font-bold text-slate-900 dark:text-white">Spreadsheet Exports (CSV)</h3>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Open directly in Google Sheets or Microsoft Excel</p>
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                <button onclick="window.exportTransactionsCSV()"
+                  class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-800 dark:bg-slate-700 hover:bg-slate-700 dark:hover:bg-slate-600 text-white text-sm font-semibold transition">
+                  <i data-lucide="table" class="w-4 h-4"></i>
+                  <span>Transactions CSV</span>
+                </button>
+                <button onclick="window.exportMembersCSV()"
+                  class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-sm font-semibold transition">
+                  <i data-lucide="users" class="w-4 h-4"></i>
+                  <span>Member Summary CSV</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Danger Zone: Clear Demo / Reset Data -->
+          <div class="bg-white dark:bg-slate-900 border border-rose-200 dark:border-rose-900/50 rounded-2xl p-6 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 class="font-bold text-rose-600 dark:text-rose-400 flex items-center gap-2">
+                <i data-lucide="trash-2" class="w-5 h-5"></i>
+                <span>Clear Demo Data &amp; Start Fresh</span>
+              </h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Permanently removes all current members, transactions, and match splits while keeping your admin credentials and club settings.</p>
+            </div>
+            <button onclick="window.confirmClearData()"
+              class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold shrink-0 transition">
+              Clear All Records
+            </button>
+          </div>
+        </section>
+
+        <!-- =============================================================== -->
+        <!-- TAB 5: ADMIN SETTINGS                                           -->
+        <!-- =============================================================== -->
+        <section id="tab-settings" class="tab-section hidden max-w-2xl space-y-6">
+          <form id="settings-form" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
+            <div>
+              <h3 class="font-bold text-slate-900 dark:text-white text-lg">Club &amp; Admin Configuration</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400">Changes are saved immediately to your cloud database.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Club Name</label>
+                <input type="text" id="set-club-name" required
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Currency Symbol</label>
+                <input type="text" id="set-currency" required maxlength="4"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 space-y-4">
+              <h4 class="font-semibold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <i data-lucide="key-round" class="w-4 h-4 text-emerald-500"></i>
+                <span>Admin Login Credentials</span>
+              </h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Admin Username</label>
+                  <input type="text" id="set-admin-user" required
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Admin Password</label>
+                  <input type="password" id="set-admin-pass" required
+                    class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+                </div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div>
+                <div class="font-semibold text-sm text-slate-900 dark:text-white">Appearance Theme</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">Switch between Dark Mode and Light Mode</div>
+              </div>
+              <button type="button" onclick="window.toggleTheme()"
+                class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-xs font-semibold transition">
+                Toggle Theme
+              </button>
+            </div>
+
+            <div class="pt-2">
+              <button type="submit"
+                class="w-full sm:w-auto px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-sm transition">
+                Save Settings
+              </button>
+            </div>
+          </form>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 flex justify-around py-2 px-1">
+      <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium">
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+        <span>Dashboard</span>
+      </button>
+      <button data-tab="members" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium">
+        <i data-lucide="users" class="w-5 h-5"></i>
+        <span>Members</span>
+      </button>
+      <button data-tab="transactions" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium">
+        <i data-lucide="receipt" class="w-5 h-5"></i>
+        <span>Ledger</span>
+      </button>
+      <button data-tab="backup" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium">
+        <i data-lucide="database-backup" class="w-5 h-5"></i>
+        <span>Backup</span>
+      </button>
+      <button data-tab="settings" class="mobile-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium">
+        <i data-lucide="settings" class="w-5 h-5"></i>
+        <span>Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 3. MODALS (Transaction, Member, Match Split, Confirmation)            -->
+  <!-- ===================================================================== -->
+
+  <!-- Add / Edit Transaction Modal -->
+  <div id="modal-transaction" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="tx-modal-title" class="font-bold text-slate-900 dark:text-white">Add Transaction</h3>
+        <button onclick="window.closeModal('modal-transaction')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="transaction-form" class="p-5 space-y-4">
+        <input type="hidden" id="tx-id" />
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+          <button type="button" id="tx-type-income" onclick="window.setTxType('income')" class="py-2 rounded-lg text-xs font-bold transition">Income / Contribution</button>
+          <button type="button" id="tx-type-expense" onclick="window.setTxType('expense')" class="py-2 rounded-lg text-xs font-bold transition">Club Expense</button>
+        </div>
+        <input type="hidden" id="tx-type" value="income" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Amount</label>
+            <input type="number" id="tx-amount" required min="1" step="any" placeholder="e.g. 500"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Date</label>
+            <input type="date" id="tx-date" required
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Category</label>
+            <select id="tx-category" required
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Payment Mode</label>
+            <select id="tx-mode" required
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="UPI">UPI</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank Transfer">Bank Transfer</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Member (Optional for Expenses)</label>
+          <select id="tx-member"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="">— Club / General —</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Notes</label>
+          <input type="text" id="tx-notes" placeholder="e.g. Sunday Turf Match Fee"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.closeModal('modal-transaction')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add / Edit Member Modal -->
+  <div id="modal-member" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+        <h3 id="member-modal-title" class="font-bold text-slate-900 dark:text-white">Add Club Member</h3>
+        <button onclick="window.closeModal('modal-member')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="member-form" class="p-5 space-y-4">
+        <input type="hidden" id="mem-id" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Full Name</label>
+          <input type="text" id="mem-name" required placeholder="e.g. Aarav Patel"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Phone Number</label>
+          <input type="tel" id="mem-phone" placeholder="e.g. +91 98765 43210"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Playing Role</label>
+            <select id="mem-role"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Batsman">Batsman</option>
+              <option value="Bowler">Bowler</option>
+              <option value="All-Rounder">All-Rounder</option>
+              <option value="Wicket-Keeper">Wicket-Keeper</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
+            <select id="mem-status"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="Active">Active</option>
+              <option value="Inactive">Inactive</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.closeModal('modal-member')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">Save Member</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Match / Monthly Split Modal -->
+  <div id="modal-split" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between shrink-0">
+        <h3 class="font-bold text-slate-900 dark:text-white">Create Match / Monthly Split</h3>
+        <button onclick="window.closeModal('modal-split')" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="split-form" class="p-5 space-y-4 overflow-y-auto flex-1">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Split Title</label>
+            <input type="text" id="split-title" required placeholder="e.g. Sunday Turf Match"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Date</label>
+            <input type="date" id="split-date" required
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Split Method</label>
+            <select id="split-method" onchange="window.updateSplitPreview()"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+              <option value="total">Divide Total Amount</option>
+              <option value="per_player">Fixed Per-Player Fee</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Amount</label>
+            <input type="number" id="split-amount" required min="1" step="any" placeholder="e.g. 2400" oninput="window.updateSplitPreview()"
+              class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-xs font-semibold text-slate-500 dark:text-slate-400">Select Participating Players</label>
+            <button type="button" onclick="window.toggleAllSplitPlayers()" class="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">Select / Deselect All</button>
+          </div>
+          <div id="split-players-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <div id="split-preview-box" class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-xs text-emerald-800 dark:text-emerald-300 font-medium">
+          Select players and enter an amount to preview the split.
+        </div>
+
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="window.closeModal('modal-split')" class="px-4 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancel</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold">Create Split</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Custom Confirmation Modal (Replaces browser confirm()) -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl w-full max-w-sm shadow-2xl p-6 space-y-4">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <h3 id="confirm-title" class="font-bold text-slate-900 dark:text-white">Confirm Action</h3>
+      </div>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-400">Are you sure you want to proceed?</p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="window.closeModal('modal-confirm')" class="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm font-semibold">Cancel</button>
+        <button id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-semibold">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- 4. APPLICATION LOGIC & FIREBASE INTEGRATION                           -->
+  <!-- ===================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc,
+      collection, onSnapshot, getDocs
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // CONSTANTS & CATEGORIES
+    // =========================================================================
+    const INCOME_CATEGORIES = [
+      "Monthly Fee",
+      "Match Fee",
+      "Tournament Contribution",
+      "Sponsorship",
+      "Kit Contribution",
+      "Misc Income"
+    ];
+
+    const EXPENSE_CATEGORIES = [
+      "Ground Booking",
+      "Balls & Equipment",
+      "Tournament Fees",
+      "Jerseys",
+      "Refreshments",
+      "Travel",
+      "Misc"
+    ];
+
+    // =========================================================================
+    // GLOBAL APPLICATION STATE
+    // =========================================================================
+    let db = null;
+    let auth = null;
+    let fbUser = null;
+    let useCloud = false;
+    let isLoggedIn = false;
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'royal-warriors-cricket-club';
+
+    const state = {
+      members: [],
+      transactions: [],
+      splits: [],
+      settings: {
+        clubName: "Royal Warriors Cricket Club",
+        currency: "₹",
+        adminUser: "admin",
+        adminPass: "admin123",
+        theme: "dark",
+        lastBackupDate: null,
+        initialized: false
+      }
+    };
+
+    // Chart.js instances
+    let chartMonthly = null;
+    let chartCategories = null;
+    let chartMembers = null;
+
+    // Helper for Firestore strict paths (Rule 1)
+    const getColRef = (name) => collection(db, 'artifacts', appId, 'public', 'data', name);
+    const getDocRef = (name, id) => doc(db, 'artifacts', appId, 'public', 'data', name, id);
+
+    // =========================================================================
+    // UTILITIES: FORMATTING, TOASTS, MODALS
+    // =========================================================================
+    function formatMoney(amount) {
+      const num = Number(amount) || 0;
+      return `${state.settings.currency}${num.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+    }
+
+    function todayISO() {
+      return new Date().toISOString().split('T')[0];
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-600 text-white'
+        : type === 'info'
+        ? 'bg-slate-800 text-white'
+        : 'bg-emerald-600 text-white';
+
+      el.className = `pointer-events-auto flex items-center gap-2 px-4 py-3 rounded-xl shadow-lg text-sm font-medium ${colors} transition-all duration-300 translate-x-4 opacity-0`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+
+      requestAnimationFrame(() => {
+        el.classList.remove('translate-x-4', 'opacity-0');
+      });
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-x-4');
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    window.closeModal = function (id) {
+      document.getElementById(id).classList.add('hidden');
+    };
+
+    let pendingConfirmCallback = null;
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('modal-confirm').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    document.getElementById('confirm-action-btn').addEventListener('click', async () => {
+      window.closeModal('modal-confirm');
+      if (pendingConfirmCallback) {
+        const fn = pendingConfirmCallback;
+        pendingConfirmCallback = null;
+        await fn();
+      }
+    });
+
+    // =========================================================================
+    // FIREBASE INITIALIZATION & REAL-TIME SYNC
+    // =========================================================================
+    async function initApp() {
+      const loadingEl = document.getElementById('login-loading');
+      loadingEl.classList.remove('hidden');
+
+      try {
+        if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+          const firebaseConfig = JSON.parse(__firebase_config);
+          const app = initializeApp(firebaseConfig);
+          auth = getAuth(app);
+          db = getFirestore(app);
+
+          // Rule 3: Authenticate BEFORE any Firestore queries
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            const cred = await signInWithCustomToken(auth, __initial_auth_token);
+            fbUser = cred.user;
+          } else {
+            const cred = await signInAnonymously(auth);
+            fbUser = cred.user;
+          }
+          useCloud = true;
+          updateSyncBadge('synced');
+          await loadAndSubscribeCloud();
+        } else {
+          // Graceful local fallback if Firebase config is absent
+          useCloud = false;
+          updateSyncBadge('local');
+          seedLocalDemoData();
+        }
+      } catch (err) {
+        console.error("Firebase init error, falling back to local mode:", err);
+        useCloud = false;
+        updateSyncBadge('local');
+        seedLocalDemoData();
+      } finally {
+        loadingEl.classList.add('hidden');
+        applyTheme(state.settings.theme);
+        syncBrandingUI();
+        lucide.createIcons();
+      }
+    }
+
+    function updateSyncBadge(status) {
+      const badge = document.getElementById('cloud-sync-badge');
+      if (status === 'synced') {
+        badge.className = "inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Cloud Synced</span>`;
+      } else {
+        badge.className = "inline-flex items-center gap-1 font-medium text-amber-600 dark:text-amber-400";
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Session Mode (Use JSON Backup)</span>`;
+      }
+    }
+
+    async function loadAndSubscribeCloud() {
+      if (!fbUser) return;
+
+      // 1. Check settings document and seed sample data if database is completely fresh
+      const configRef = getDocRef('settings', 'club_config');
+      const configSnap = await getDoc(configRef);
+
+      if (!configSnap.exists()) {
+        await setDoc(configRef, { ...state.settings, initialized: true });
+        await seedCloudDemoData();
+      } else {
+        state.settings = { ...state.settings, ...configSnap.data() };
+      }
+
+      // 2. Real-time listeners (Rule 2: Simple collection queries, sort in JS)
+      onSnapshot(configRef, (snap) => {
+        if (snap.exists()) {
+          state.settings = { ...state.settings, ...snap.data() };
+          applyTheme(state.settings.theme);
+          syncBrandingUI();
+          if (isLoggedIn) renderAll();
+        }
+      }, (err) => console.error("Settings snapshot error:", err));
+
+      onSnapshot(getColRef('members'), (snap) => {
+        state.members = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+        if (isLoggedIn) renderAll();
+      }, (err) => console.error("Members snapshot error:", err));
+
+      onSnapshot(getColRef('transactions'), (snap) => {
+        state.transactions = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+        if (isLoggedIn) renderAll();
+      }, (err) => console.error("Transactions snapshot error:", err));
+
+      onSnapshot(getColRef('splits'), (snap) => {
+        state.splits = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+          .sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+        if (isLoggedIn) renderAll();
+      }, (err) => console.error("Splits snapshot error:", err));
+    }
+
+    // =========================================================================
+    // SAMPLE DATA SEEDER (Realistic Cricket Club Data)
+    // =========================================================================
+    function getSampleData() {
+      const now = new Date();
+      const ym = (offsetMonths) => {
+        const d = new Date(now.getFullYear(), now.getMonth() - offsetMonths, 15);
+        return d.toISOString().split('T')[0];
+      };
+
+      const members = [
+        { id: 'm1', name: 'Aarav Patel', phone: '+91 98201 44512', role: 'Batsman', status: 'Active', createdAt: Date.now() },
+        { id: 'm2', name: 'Vikram Singh', phone: '+91 98112 77823', role: 'All-Rounder', status: 'Active', createdAt: Date.now() },
+        { id: 'm3', name: 'Rahul Nair', phone: '+91 97450 33190', role: 'Bowler', status: 'Active', createdAt: Date.now() },
+        { id: 'm4', name: 'Karthik Reddy', phone: '+91 99890 66214', role: 'Wicket-Keeper', status: 'Active', createdAt: Date.now() },
+        { id: 'm5', name: 'Siddharth Verma', phone: '+91 98711 55098', role: 'All-Rounder', status: 'Active', createdAt: Date.now() },
+        { id: 'm6', name: 'Deepak Yadav', phone: '+91 96543 22109', role: 'Bowler', status: 'Active', createdAt: Date.now() }
+      ];
+
+      const transactions = [
+        { type: 'income', amount: 1500, category: 'Monthly Fee', memberId: 'm1', memberName: 'Aarav Patel', paymentMode: 'UPI', date: ym(2), notes: 'Monthly Club Subscription', createdAt: Date.now() - 9000 },
+        { type: 'income', amount: 1500, category: 'Monthly Fee', memberId: 'm2', memberName: 'Vikram Singh', paymentMode: 'UPI', date: ym(2), notes: 'Monthly Club Subscription', createdAt: Date.now() - 8000 },
+        { type: 'income', amount: 1500, category: 'Monthly Fee', memberId: 'm3', memberName: 'Rahul Nair', paymentMode: 'Bank Transfer', date: ym(2), notes: 'Monthly Club Subscription', createdAt: Date.now() - 7000 },
+        { type: 'expense', amount: 3200, category: 'Ground Booking', memberId: '', memberName: '', paymentMode: 'UPI', date: ym(2), notes: 'Sunday Turf Booking (3 hrs)', createdAt: Date.now() - 6000 },
+        { type: 'income', amount: 5000, category: 'Sponsorship', memberId: '', memberName: '', paymentMode: 'Bank Transfer', date: ym(1), notes: 'Local Sports Shop Sponsor', createdAt: Date.now() - 5000 },
+        { type: 'income', amount: 1200, category: 'Tournament Contribution', memberId: 'm4', memberName: 'Karthik Reddy', paymentMode: 'UPI', date: ym(1), notes: 'City Cup Entry Share', createdAt: Date.now() - 4000 },
+        { type: 'income', amount: 1200, category: 'Tournament Contribution', memberId: 'm5', memberName: 'Siddharth Verma', paymentMode: 'Cash', date: ym(1), notes: 'City Cup Entry Share', createdAt: Date.now() - 3500 },
+        { type: 'expense', amount: 2800, category: 'Balls & Equipment', memberId: '', memberName: '', paymentMode: 'UPI', date: ym(1), notes: '6 Leather Balls & Stumps', createdAt: Date.now() - 3000 },
+        { type: 'expense', amount: 3500, category: 'Tournament Fees', memberId: '', memberName: '', paymentMode: 'Bank Transfer', date: ym(1), notes: 'Winter Champions League Entry', createdAt: Date.now() - 2500 },
+        { type: 'income', amount: 1000, category: 'Match Fee', memberId: 'm6', memberName: 'Deepak Yadav', paymentMode: 'UPI', date: ym(0), notes: 'Weekend Practice & Match', createdAt: Date.now() - 2000 },
+        { type: 'expense', amount: 950, category: 'Refreshments', memberId: '', memberName: '', paymentMode: 'Cash', date: ym(0), notes: 'Water, Energy Drinks & Snacks', createdAt: Date.now() - 1000 }
+      ];
+
+      const splits = [
+        {
+          title: 'Sunday Turf Match',
+          date: ym(0),
+          totalAmount: 2400,
+          perPlayerAmount: 400,
+          participants: [
+            { memberId: 'm1', memberName: 'Aarav Patel', amount: 400, paid: true },
+            { memberId: 'm2', memberName: 'Vikram Singh', amount: 400, paid: true },
+            { memberId: 'm3', memberName: 'Rahul Nair', amount: 400, paid: false },
+            { memberId: 'm4', memberName: 'Karthik Reddy', amount: 400, paid: false },
+            { memberId: 'm5', memberName: 'Siddharth Verma', amount: 400, paid: true },
+            { memberId: 'm6', memberName: 'Deepak Yadav', amount: 400, paid: false }
+          ],
+          createdAt: Date.now()
+        }
+      ];
+
+      return { members, transactions, splits };
+    }
+
+    async function seedCloudDemoData() {
+      if (!fbUser) return;
+      const sample = getSampleData();
+      for (const m of sample.members) {
+        const { id, ...data } = m;
+        await setDoc(getDocRef('members', id), data);
+      }
+      for (const t of sample.transactions) {
+        await addDoc(getColRef('transactions'), t);
+      }
+      for (const s of sample.splits) {
+        await addDoc(getColRef('splits'), s);
+      }
+    }
+
+    function seedLocalDemoData() {
+      const sample = getSampleData();
+      state.members = sample.members;
+      state.transactions = sample.transactions.map((t, i) => ({ id: 't' + i, ...t }));
+      state.splits = sample.splits.map((s, i) => ({ id: 's' + i, ...s }));
+    }
+
+    // =========================================================================
+    // AUTHENTICATION (ADMIN-ONLY)
+    // =========================================================================
+    document.getElementById('login-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const user = document.getElementById('login-username').value.trim();
+      const pass = document.getElementById('login-password').value;
+      const errEl = document.getElementById('login-error');
+
+      if (user === state.settings.adminUser && pass === state.settings.adminPass) {
+        isLoggedIn = true;
+        errEl.classList.add('hidden');
+        document.getElementById('login-screen').classList.add('hidden');
+        document.getElementById('app-shell').classList.remove('hidden');
+        document.getElementById('sidebar-admin-user').textContent = user;
+        window.switchTab('dashboard');
+        renderAll();
+        showToast(`Welcome back, ${user}!`);
+      } else {
+        errEl.classList.remove('hidden');
+      }
+    });
+
+    function handleLogout() {
+      isLoggedIn = false;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+      showToast('Logged out safely.', 'info');
+    }
+
+    document.getElementById('sidebar-logout-btn').addEventListener('click', handleLogout);
+    document.getElementById('mobile-logout-btn').addEventListener('click', handleLogout);
+
+    // =========================================================================
+    // THEME & BRANDING
+    // =========================================================================
+    function applyTheme(theme) {
+      const html = document.documentElement;
+      const icon = document.getElementById('theme-icon');
+      if (theme === 'dark') {
+        html.classList.add('dark');
+        if (icon) icon.setAttribute('data-lucide', 'sun');
+      } else {
+        html.classList.remove('dark');
+        if (icon) icon.setAttribute('data-lucide', 'moon');
+      }
+      lucide.createIcons();
+      if (isLoggedIn) renderCharts();
+    }
+
+    window.toggleTheme = async function () {
+      const next = state.settings.theme === 'dark' ? 'light' : 'dark';
+      state.settings.theme = next;
+      applyTheme(next);
+      if (useCloud && fbUser) {
+        await setDoc(getDocRef('settings', 'club_config'), state.settings, { merge: true });
+      }
+    };
+
+    document.getElementById('theme-toggle-btn').addEventListener('click', window.toggleTheme);
+
+    function syncBrandingUI() {
+      const name = state.settings.clubName || 'Royal Warriors Cricket Club';
+      document.title = `${name} — Fund Management Portal`;
+      document.getElementById('login-club-name').textContent = name;
+      document.getElementById('sidebar-club-name').textContent = name;
+      document.getElementById('dash-club-name').textContent = name;
+
+      const lastBackupText = state.settings.lastBackupDate
+        ? new Date(state.settings.lastBackupDate).toLocaleString()
+        : 'Never';
+      document.getElementById('header-last-backup').textContent = `Last Backup: ${lastBackupText}`;
+      document.getElementById('backup-tab-last-date').textContent = lastBackupText;
+
+      // Populate settings form
+      document.getElementById('set-club-name').value = name;
+      document.getElementById('set-currency').value = state.settings.currency || '₹';
+      document.getElementById('set-admin-user').value = state.settings.adminUser || 'admin';
+      document.getElementById('set-admin-pass').value = state.settings.adminPass || 'admin123';
+    }
+
+    // =========================================================================
+    // NAVIGATION TABS
+    // =========================================================================
+    const TAB_TITLES = {
+      dashboard: 'Visual Dashboard',
+      members: 'Members & Dues',
+      transactions: 'Transactions Ledger',
+      backup: 'Backup & Export',
+      settings: 'Admin Settings'
+    };
+
+    window.switchTab = function (tabId) {
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.getElementById('header-page-title').textContent = TAB_TITLES[tabId] || 'Portal';
+
+      // Desktop nav styles
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 transition'
+          : 'nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition';
+      });
+
+      // Mobile nav styles
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.className = active
+          ? 'mobile-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-bold text-emerald-600 dark:text-emerald-400'
+          : 'mobile-nav-btn flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl text-[10px] font-medium text-slate-500 dark:text-slate-400';
+      });
+
+      if (tabId === 'dashboard') {
+        setTimeout(renderCharts, 50);
+      }
+      lucide.createIcons();
+    };
+
+    document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => window.switchTab(btn.dataset.tab));
+    });
+
+    window.switchMemberSubtab = function (sub) {
+      const rosterView = document.getElementById('members-roster-view');
+      const splitsView = document.getElementById('members-splits-view');
+      const rosterBtn = document.getElementById('subtab-roster-btn');
+      const splitsBtn = document.getElementById('subtab-splits-btn');
+
+      if (sub === 'roster') {
+        rosterView.classList.remove('hidden');
+        splitsView.classList.add('hidden');
+        rosterBtn.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition";
+        splitsBtn.className = "px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition";
+      } else {
+        rosterView.classList.add('hidden');
+        splitsView.classList.remove('hidden');
+        splitsBtn.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition";
+        rosterBtn.className = "px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition";
+      }
+    };
+
+    // =========================================================================
+    // CORE CALCULATIONS & MASTER RENDER
+    // =========================================================================
+    function getMemberStats(memberId) {
+      const contributed = state.transactions
+        .filter(t => t.type === 'income' && t.memberId === memberId)
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+      let pendingDues = 0;
+      state.splits.forEach(s => {
+        (s.participants || []).forEach(p => {
+          if (p.memberId === memberId && !p.paid) {
+            pendingDues += Number(p.amount || 0);
+          }
+        });
+      });
+
+      return { contributed, pendingDues };
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderRecentTransactions();
+      renderCharts();
+      renderMembersRoster();
+      renderSplitsList();
+      populateFilterDropdowns();
+      renderTransactionsTable();
+      lucide.createIcons();
+    }
+
+    function renderKPIs() {
+      const totalIncome = state.transactions
+        .filter(t => t.type === 'income')
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+      const totalExpense = state.transactions
+        .filter(t => t.type === 'expense')
+        .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+      const balance = totalIncome - totalExpense;
+
+      let totalPendingDues = 0;
+      state.splits.forEach(s => {
+        (s.participants || []).forEach(p => {
+          if (!p.paid) totalPendingDues += Number(p.amount || 0);
+        });
+      });
+
+      const activeMembers = state.members.filter(m => m.status === 'Active').length;
+
+      document.getElementById('kpi-balance').textContent = formatMoney(balance);
+      document.getElementById('kpi-income').textContent = formatMoney(totalIncome);
+      document.getElementById('kpi-expense').textContent = formatMoney(totalExpense);
+      document.getElementById('kpi-dues').textContent = formatMoney(totalPendingDues);
+      document.getElementById('kpi-active-members').textContent = `${activeMembers} active club member${activeMembers === 1 ? '' : 's'}`;
+    }
+
+    function renderRecentTransactions() {
+      const container = document.getElementById('recent-transactions-list');
+      const recent = state.transactions.slice(0, 6);
+
+      if (!recent.length) {
+        container.innerHTML = `<div class="text-center py-8 text-sm text-slate-400">No transactions yet. Add your first contribution or expense!</div>`;
+        return;
+      }
+
+      container.innerHTML = recent.map(t => {
+        const isInc = t.type === 'income';
+        return `
+          <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${isInc ? 'bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400' : 'bg-rose-100 dark:bg-rose-950 text-rose-600 dark:text-rose-400'}">
+                <i data-lucide="${isInc ? 'arrow-down-left' : 'arrow-up-right'}" class="w-4 h-4"></i>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-slate-900 dark:text-white truncate">${t.category}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400 truncate">${t.memberName ? t.memberName + ' • ' : ''}${t.date}</div>
+              </div>
+            </div>
+            <div class="text-sm font-bold shrink-0 ${isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+              ${isInc ? '+' : '-'}${formatMoney(t.amount)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // CHARTS (CHART.JS)
+    // =========================================================================
+    function renderCharts() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const textColor = isDark ? '#94a3b8' : '#475569';
+      const gridColor = isDark ? 'rgba(148,163,184,0.1)' : 'rgba(15,23,42,0.06)';
+
+      // 1. Monthly Income vs Expense
+      const monthlyMap = {};
+      state.transactions.forEach(t => {
+        const monthKey = (t.date || '').slice(0, 7) || 'Unknown';
+        if (!monthlyMap[monthKey]) monthlyMap[monthKey] = { income: 0, expense: 0 };
+        if (t.type === 'income') monthlyMap[monthKey].income += Number(t.amount || 0);
+        else monthlyMap[monthKey].expense += Number(t.amount || 0);
+      });
+      const sortedMonths = Object.keys(monthlyMap).sort().slice(-6);
+      const monthLabels = sortedMonths.map(m => {
+        const [y, mo] = m.split('-');
+        const d = new Date(Number(y), Number(mo) - 1, 1);
+        return isNaN(d) ? m : d.toLocaleString('en-IN', { month: 'short', year: '2-digit' });
+      });
+
+      const ctxMonthly = document.getElementById('chart-monthly');
+      if (chartMonthly) chartMonthly.destroy();
+      chartMonthly = new Chart(ctxMonthly, {
+        type: 'bar',
+        data: {
+          labels: monthLabels.length ? monthLabels : ['No Data'],
+          datasets: [
+            {
+              label: 'Income',
+              data: sortedMonths.map(m => monthlyMap[m].income),
+              backgroundColor: '#10b981',
+              borderRadius: 6
+            },
+            {
+              label: 'Expense',
+              data: sortedMonths.map(m => monthlyMap[m].expense),
+              backgroundColor: '#f43f5e',
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: textColor, font: { family: 'Inter', size: 12 } } }
+          },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { display: false } },
+            y: { ticks: { color: textColor }, grid: { color: gridColor } }
+          }
+        }
+      });
+
+      // 2. Expense Breakdown by Category (Doughnut)
+      const catMap = {};
+      state.transactions.filter(t => t.type === 'expense').forEach(t => {
+        catMap[t.category] = (catMap[t.category] || 0) + Number(t.amount || 0);
+      });
+      const catLabels = Object.keys(catMap);
+      const catValues = Object.values(catMap);
+
+      const ctxCat = document.getElementById('chart-categories');
+      if (chartCategories) chartCategories.destroy();
+      chartCategories = new Chart(ctxCat, {
+        type: 'doughnut',
+        data: {
+          labels: catLabels.length ? catLabels : ['No Expenses'],
+          datasets: [{
+            data: catValues.length ? catValues : [1],
+            backgroundColor: catValues.length
+              ? ['#10b981', '#0ea5e9', '#f59e0b', '#f43f5e', '#8b5cf6', '#14b8a6', '#64748b']
+              : ['#334155'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '65%',
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { color: textColor, boxWidth: 12, font: { family: 'Inter', size: 11 } }
+            }
+          }
+        }
+      });
+
+      // 3. Individual Member Total Contributions (Horizontal Bar)
+      const memData = state.members.map(m => ({
+        name: m.name,
+        total: getMemberStats(m.id).contributed
+      })).sort((a, b) => b.total - a.total).slice(0, 10);
+
+      const ctxMem = document.getElementById('chart-members');
+      if (chartMembers) chartMembers.destroy();
+      chartMembers = new Chart(ctxMem, {
+        type: 'bar',
+        data: {
+          labels: memData.length ? memData.map(m => m.name) : ['No Members'],
+          datasets: [{
+            label: 'Total Contributed',
+            data: memData.map(m => m.total),
+            backgroundColor: '#059669',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false }
+          },
+          scales: {
+            x: { ticks: { color: textColor }, grid: { color: gridColor } },
+            y: { ticks: { color: textColor }, grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // MEMBERS ROSTER & MATCH SPLITS
+    // =========================================================================
+    function renderMembersRoster() {
+      const container = document.getElementById('members-roster-view');
+      if (!state.members.length) {
+        container.innerHTML = `<div class="col-span-full text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-400">No club members added yet. Click "Add Member" to build your squad.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.members.map(m => {
+        const { contributed, pendingDues } = getMemberStats(m.id);
+        const isPending = pendingDues > 0;
+
+        return `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm flex flex-col justify-between gap-4">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-xl bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400 font-bold flex items-center justify-center text-base shrink-0">
+                  ${(m.name || '?').slice(0, 2).toUpperCase()}
+                </div>
+                <div class="min-w-0">
+                  <h4 class="font-bold text-slate-900 dark:text-white truncate">${m.name}</h4>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">${m.role} • ${m.status}</p>
+                  ${m.phone ? `<p class="text-[11px] text-slate-400 mt-0.5">${m.phone}</p>` : ''}
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${isPending ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-400' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400'}">
+                ${isPending ? 'Pending' : 'Paid'}
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+              <div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Contributed</div>
+                <div class="text-sm font-bold text-emerald-600 dark:text-emerald-400">${formatMoney(contributed)}</div>
+              </div>
+              <div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Pending Dues</div>
+                <div class="text-sm font-bold ${isPending ? 'text-amber-600 dark:text-amber-400' : 'text-slate-600 dark:text-slate-300'}">${formatMoney(pendingDues)}</div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <button onclick="window.openTransactionModal('income', '${m.id}')"
+                class="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Record Payment
+              </button>
+              <button onclick="window.openMemberModal('${m.id}')" title="Edit Member"
+                class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="window.deleteMember('${m.id}')" title="Delete Member"
+                class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/50 hover:bg-rose-100 dark:hover:bg-rose-900/50 text-rose-600 dark:text-rose-400 transition">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSplitsList() {
+      const container = document.getElementById('members-splits-view');
+      if (!state.splits.length) {
+        container.innerHTML = `<div class="text-center py-12 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-400">No match or monthly splits created yet.</div>`;
+        return;
+      }
+
+      container.innerHTML = state.splits.map(s => {
+        const participants = s.participants || [];
+        const paidCount = participants.filter(p => p.paid).length;
+        const collected = participants.filter(p => p.paid).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+
+        return `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+              <div>
+                <h4 class="font-bold text-slate-900 dark:text-white text-base">${s.title}</h4>
+                <p class="text-xs text-slate-500 dark:text-slate-400">${s.date} • Total: ${formatMoney(s.totalAmount)} • ${paidCount}/${participants.length} Paid (${formatMoney(collected)})</p>
+              </div>
+              <button onclick="window.deleteSplit('${s.id}')" class="p-2 rounded-xl text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 transition" title="Delete Split">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              ${participants.map((p, idx) => `
+                <div class="flex items-center justify-between p-3 rounded-xl border ${p.paid ? 'bg-emerald-50/60 dark:bg-emerald-950/20 border-emerald-200 dark:border-emerald-900/50' : 'bg-slate-50 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700'}">
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-slate-900 dark:text-white truncate">${p.memberName}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">${formatMoney(p.amount)}</div>
+                  </div>
+                  ${p.paid
+                    ? `<span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-600 dark:text-emerald-400"><i data-lucide="check-circle-2" class="w-4 h-4"></i> Paid</span>`
+                    : `<button onclick="window.markSplitPaid('${s.id}', ${idx})" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">Mark Paid</button>`
+                  }
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // TRANSACTIONS LEDGER & FILTERING
+    // =========================================================================
+    function populateFilterDropdowns() {
+      const catSelect = document.getElementById('filter-category');
+      const curCat = catSelect.value;
+      const allCats = [...new Set([...INCOME_CATEGORIES, ...EXPENSE_CATEGORIES])];
+      catSelect.innerHTML = `<option value="all">All Categories</option>` +
+        allCats.map(c => `<option value="${c}">${c}</option>`).join('');
+      catSelect.value = curCat || 'all';
+
+      const memSelect = document.getElementById('filter-member');
+      const curMem = memSelect.value;
+      memSelect.innerHTML = `<option value="all">All Members</option>` +
+        state.members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+      memSelect.value = curMem || 'all';
+    }
+
+    function renderTransactionsTable() {
+      const search = (document.getElementById('filter-search').value || '').toLowerCase();
+      const type = document.getElementById('filter-type').value;
+      const category = document.getElementById('filter-category').value;
+      const memberId = document.getElementById('filter-member').value;
+      const mode = document.getElementById('filter-mode').value;
+
+      const filtered = state.transactions.filter(t => {
+        if (type !== 'all' && t.type !== type) return false;
+        if (category !== 'all' && t.category !== category) return false;
+        if (memberId !== 'all' && t.memberId !== memberId) return false;
+        if (mode !== 'all' && t.paymentMode !== mode) return false;
+        if (search) {
+          const hay = `${t.category} ${t.notes || ''} ${t.memberName || ''} ${t.paymentMode}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('transactions-table-body');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-400">No matching transactions found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(t => {
+        const isInc = t.type === 'income';
+        return `
+          <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+            <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">${t.date}</td>
+            <td class="py-3.5 px-4">
+              <div class="font-semibold text-slate-900 dark:text-white">${t.category}</div>
+              ${t.notes ? `<div class="text-xs text-slate-500 dark:text-slate-400">${t.notes}</div>` : ''}
+            </td>
+            <td class="py-3.5 px-4 text-xs text-slate-600 dark:text-slate-300">${t.memberName || '— Club —'}</td>
+            <td class="py-3.5 px-4">
+              <span class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${t.paymentMode}</span>
+            </td>
+            <td class="py-3.5 px-4 text-right font-bold whitespace-nowrap ${isInc ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">
+              ${isInc ? '+' : '-'}${formatMoney(t.amount)}
+            </td>
+            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+              <button onclick="window.openTransactionModal('${t.type}', '', '${t.id}')" class="p-1.5 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 transition" title="Edit">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button onclick="window.deleteTransaction('${t.id}')" class="p-1.5 rounded-lg hover:bg-rose-100 dark:hover:bg-rose-950 text-rose-500 transition" title="Delete">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    ['filter-search', 'filter-type', 'filter-category', 'filter-member', 'filter-mode'].forEach(id => {
+      document.getElementById(id).addEventListener('input', renderTransactionsTable);
+      document.getElementById(id).addEventListener('change', renderTransactionsTable);
+    });
+
+    // =========================================================================
+    // CRUD: TRANSACTIONS
+    // =========================================================================
+    window.setTxType = function (type) {
+      document.getElementById('tx-type').value = type;
+      const incBtn = document.getElementById('tx-type-income');
+      const expBtn = document.getElementById('tx-type-expense');
+
+      if (type === 'income') {
+        incBtn.className = "py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white shadow-sm transition";
+        expBtn.className = "py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 transition";
+      } else {
+        expBtn.className = "py-2 rounded-lg text-xs font-bold bg-rose-600 text-white shadow-sm transition";
+        incBtn.className = "py-2 rounded-lg text-xs font-bold text-slate-500 dark:text-slate-400 transition";
+      }
+
+      const cats = type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+      document.getElementById('tx-category').innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+    };
+
+    window.openTransactionModal = function (type = 'income', preselectMemberId = '', editId = '') {
+      const memSelect = document.getElementById('tx-member');
+      memSelect.innerHTML = `<option value="">— Club / General —</option>` +
+        state.members.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+
+      if (editId) {
+        const tx = state.transactions.find(t => t.id === editId);
+        if (!tx) return;
+        document.getElementById('tx-modal-title').textContent = 'Edit Transaction';
+        document.getElementById('tx-id').value = tx.id;
+        window.setTxType(tx.type);
+        document.getElementById('tx-amount').value = tx.amount;
+        document.getElementById('tx-date').value = tx.date;
+        document.getElementById('tx-category').value = tx.category;
+        document.getElementById('tx-mode').value = tx.paymentMode;
+        document.getElementById('tx-member').value = tx.memberId || '';
+        document.getElementById('tx-notes').value = tx.notes || '';
+      } else {
+        document.getElementById('tx-modal-title').textContent = type === 'income' ? 'Add Contribution / Income' : 'Add Club Expense';
+        document.getElementById('tx-id').value = '';
+        window.setTxType(type);
+        document.getElementById('tx-amount').value = '';
+        document.getElementById('tx-date').value = todayISO();
+        document.getElementById('tx-mode').value = 'UPI';
+        document.getElementById('tx-member').value = preselectMemberId || '';
+        document.getElementById('tx-notes').value = '';
+      }
+
+      document.getElementById('modal-transaction').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    document.getElementById('transaction-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('tx-id').value;
+      const memberId = document.getElementById('tx-member').value;
+      const memberObj = state.members.find(m => m.id === memberId);
+
+      const payload = {
+        type: document.getElementById('tx-type').value,
+        amount: Number(document.getElementById('tx-amount').value),
+        date: document.getElementById('tx-date').value,
+        category: document.getElementById('tx-category').value,
+        paymentMode: document.getElementById('tx-mode').value,
+        memberId: memberId || '',
+        memberName: memberObj ? memberObj.name : '',
+        notes: document.getElementById('tx-notes').value.trim(),
+        createdAt: Date.now()
+      };
+
+      if (useCloud && fbUser) {
+        if (id) await updateDoc(getDocRef('transactions', id), payload);
+        else await addDoc(getColRef('transactions'), payload);
+      } else {
+        if (id) {
+          const idx = state.transactions.findIndex(t => t.id === id);
+          if (idx > -1) state.transactions[idx] = { id, ...payload };
+        } else {
+          state.transactions.unshift({ id: 'tx_' + Date.now(), ...payload });
+        }
+        renderAll();
+      }
+
+      window.closeModal('modal-transaction');
+      showToast(id ? 'Transaction updated!' : 'Transaction recorded!');
+    });
+
+    window.deleteTransaction = function (id) {
+      openConfirmModal('Delete Transaction', 'Are you sure you want to permanently delete this transaction?', async () => {
+        if (useCloud && fbUser) {
+          await deleteDoc(getDocRef('transactions', id));
+        } else {
+          state.transactions = state.transactions.filter(t => t.id !== id);
+          renderAll();
+        }
+        showToast('Transaction deleted.', 'info');
+      });
+    };
+
+    // =========================================================================
+    // CRUD: MEMBERS
+    // =========================================================================
+    window.openMemberModal = function (editId = '') {
+      if (editId) {
+        const m = state.members.find(x => x.id === editId);
+        if (!m) return;
+        document.getElementById('member-modal-title').textContent = 'Edit Club Member';
+        document.getElementById('mem-id').value = m.id;
+        document.getElementById('mem-name').value = m.name;
+        document.getElementById('mem-phone').value = m.phone || '';
+        document.getElementById('mem-role').value = m.role || 'All-Rounder';
+        document.getElementById('mem-status').value = m.status || 'Active';
+      } else {
+        document.getElementById('member-modal-title').textContent = 'Add Club Member';
+        document.getElementById('mem-id').value = '';
+        document.getElementById('mem-name').value = '';
+        document.getElementById('mem-phone').value = '';
+        document.getElementById('mem-role').value = 'All-Rounder';
+        document.getElementById('mem-status').value = 'Active';
+      }
+      document.getElementById('modal-member').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    document.getElementById('member-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const id = document.getElementById('mem-id').value;
+      const payload = {
+        name: document.getElementById('mem-name').value.trim(),
+        phone: document.getElementById('mem-phone').value.trim(),
+        role: document.getElementById('mem-role').value,
+        status: document.getElementById('mem-status').value,
+        createdAt: Date.now()
+      };
+
+      if (useCloud && fbUser) {
+        if (id) await updateDoc(getDocRef('members', id), payload);
+        else await addDoc(getColRef('members'), payload);
+      } else {
+        if (id) {
+          const idx = state.members.findIndex(m => m.id === id);
+          if (idx > -1) state.members[idx] = { id, ...payload };
+        } else {
+          state.members.push({ id: 'mem_' + Date.now(), ...payload });
+        }
+        renderAll();
+      }
+
+      window.closeModal('modal-member');
+      showToast(id ? 'Member updated!' : 'Member added to squad!');
+    });
+
+    window.deleteMember = function (id) {
+      openConfirmModal('Delete Member', 'Remove this member from the club roster? Their past transactions will remain in the ledger.', async () => {
+        if (useCloud && fbUser) {
+          await deleteDoc(getDocRef('members', id));
+        } else {
+          state.members = state.members.filter(m => m.id !== id);
+          renderAll();
+        }
+        showToast('Member removed.', 'info');
+      });
+    };
+
+    // =========================================================================
+    // CRUD: MATCH / MONTHLY SPLITS
+    // =========================================================================
+    window.openSplitModal = function () {
+      document.getElementById('split-title').value = '';
+      document.getElementById('split-date').value = todayISO();
+      document.getElementById('split-amount').value = '';
+      document.getElementById('split-method').value = 'total';
+
+      const list = document.getElementById('split-players-list');
+      const activeMembers = state.members.filter(m => m.status === 'Active');
+      list.innerHTML = activeMembers.map(m => `
+        <label class="flex items-center gap-2 p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700/50 cursor-pointer text-xs font-medium">
+          <input type="checkbox" class="split-player-cb rounded text-emerald-600 focus:ring-emerald-500" value="${m.id}" data-name="${m.name}" checked onchange="window.updateSplitPreview()" />
+          <span class="truncate">${m.name}</span>
+        </label>
+      `).join('');
+
+      window.updateSplitPreview();
+      document.getElementById('modal-split').classList.remove('hidden');
+      lucide.createIcons();
+    };
+
+    window.toggleAllSplitPlayers = function () {
+      const cbs = Array.from(document.querySelectorAll('.split-player-cb'));
+      const allChecked = cbs.every(cb => cb.checked);
+      cbs.forEach(cb => cb.checked = !allChecked);
+      window.updateSplitPreview();
+    };
+
+    window.updateSplitPreview = function () {
+      const cbs = Array.from(document.querySelectorAll('.split-player-cb:checked'));
+      const amount = Number(document.getElementById('split-amount').value) || 0;
+      const method = document.getElementById('split-method').value;
+      const box = document.getElementById('split-preview-box');
+
+      if (!cbs.length || amount <= 0) {
+        box.textContent = 'Select at least one player and enter an amount to preview the split.';
+        return;
+      }
+
+      if (method === 'total') {
+        const perPlayer = Math.round((amount / cbs.length) * 100) / 100;
+        box.textContent = `Total ${formatMoney(amount)} divided among ${cbs.length} players = ${formatMoney(perPlayer)} per player.`;
+      } else {
+        const total = Math.round((amount * cbs.length) * 100) / 100;
+        box.textContent = `${formatMoney(amount)} per player × ${cbs.length} players = ${formatMoney(total)} total collection.`;
+      }
+    };
+
+    document.getElementById('split-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const cbs = Array.from(document.querySelectorAll('.split-player-cb:checked'));
+      if (!cbs.length) {
+        showToast('Please select at least one player.', 'error');
+        return;
+      }
+
+      const rawAmount = Number(document.getElementById('split-amount').value);
+      const method = document.getElementById('split-method').value;
+      const perPlayerAmount = method === 'total' ? Math.round((rawAmount / cbs.length) * 100) / 100 : rawAmount;
+      const totalAmount = method === 'total' ? rawAmount : Math.round((rawAmount * cbs.length) * 100) / 100;
+
+      const payload = {
+        title: document.getElementById('split-title').value.trim(),
+        date: document.getElementById('split-date').value,
+        totalAmount,
+        perPlayerAmount,
+        participants: cbs.map(cb => ({
+          memberId: cb.value,
+          memberName: cb.dataset.name,
+          amount: perPlayerAmount,
+          paid: false
+        })),
+        createdAt: Date.now()
+      };
+
+      if (useCloud && fbUser) {
+        await addDoc(getColRef('splits'), payload);
+      } else {
+        state.splits.unshift({ id: 'sp_' + Date.now(), ...payload });
+        renderAll();
+      }
+
+      window.closeModal('modal-split');
+      window.switchMemberSubtab('splits');
+      showToast('Match / Monthly split created!');
+    });
+
+    window.markSplitPaid = async function (splitId, participantIndex) {
+      const split = state.splits.find(s => s.id === splitId);
+      if (!split || !split.participants[participantIndex]) return;
+
+      const updatedParticipants = split.participants.map((p, i) =>
+        i === participantIndex ? { ...p, paid: true } : p
+      );
+      const player = split.participants[participantIndex];
+
+      const txPayload = {
+        type: 'income',
+        amount: Number(player.amount),
+        date: todayISO(),
+        category: 'Match Fee',
+        paymentMode: 'UPI',
+        memberId: player.memberId,
+        memberName: player.memberName,
+        notes: `Paid for: ${split.title}`,
+        splitId: splitId,
+        createdAt: Date.now()
+      };
+
+      if (useCloud && fbUser) {
+        await updateDoc(getDocRef('splits', splitId), { participants: updatedParticipants });
+        await addDoc(getColRef('transactions'), txPayload);
+      } else {
+        split.participants = updatedParticipants;
+        state.transactions.unshift({ id: 'tx_' + Date.now(), ...txPayload });
+        renderAll();
+      }
+
+      showToast(`Marked ${player.memberName} as Paid & logged contribution!`);
+    };
+
+    window.deleteSplit = function (splitId) {
+      openConfirmModal('Delete Split', 'Remove this match/monthly split record?', async () => {
+        if (useCloud && fbUser) {
+          await deleteDoc(getDocRef('splits', splitId));
+        } else {
+          state.splits = state.splits.filter(s => s.id !== splitId);
+          renderAll();
+        }
+        showToast('Split deleted.', 'info');
+      });
+    };
+
+    // =========================================================================
+    // BACKUP, RESTORE & CSV EXPORTS
+    // =========================================================================
+    function downloadFile(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    window.downloadFullBackup = async function () {
+      const backupObj = {
+        exportedAt: new Date().toISOString(),
+        clubName: state.settings.clubName,
+        settings: state.settings,
+        members: state.members,
+        transactions: state.transactions,
+        splits: state.splits
+      };
+
+      const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+      downloadFile(JSON.stringify(backupObj, null, 2), `cricket_club_backup_${timestamp}.json`, 'application/json');
+
+      state.settings.lastBackupDate = new Date().toISOString();
+      syncBrandingUI();
+      if (useCloud && fbUser) {
+        await setDoc(getDocRef('settings', 'club_config'), state.settings, { merge: true });
+      }
+      showToast('Full JSON backup downloaded!');
+    };
+
+    window.handleRestoreFile = function (event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (!Array.isArray(data.members) || !Array.isArray(data.transactions)) {
+            showToast('Invalid backup file format.', 'error');
+            return;
+          }
+          openConfirmModal(
+            'Restore from Backup',
+            `Restore ${data.members.length} members, ${data.transactions.length} transactions, and ${(data.splits || []).length} splits? Current records will be replaced.`,
+            async () => {
+              await clearAllRecordsInternal();
+              if (useCloud && fbUser) {
+                for (const m of data.members) {
+                  const { id, ...rest } = m;
+                  await setDoc(getDocRef('members', id || ('m_' + Date.now() + Math.random())), rest);
+                }
+                for (const t of data.transactions) {
+                  const { id, ...rest } = t;
+                  await addDoc(getColRef('transactions'), rest);
+                }
+                for (const s of (data.splits || [])) {
+                  const { id, ...rest } = s;
+                  await addDoc(getColRef('splits'), rest);
+                }
+                if (data.settings) {
+                  await setDoc(getDocRef('settings', 'club_config'), { ...state.settings, ...data.settings, initialized: true });
+                }
+              } else {
+                state.members = data.members;
+                state.transactions = data.transactions;
+                state.splits = data.splits || [];
+                if (data.settings) state.settings = { ...state.settings, ...data.settings };
+                syncBrandingUI();
+                renderAll();
+              }
+              showToast('Backup restored successfully!');
+            }
+          );
+        } catch (err) {
+          showToast('Could not parse JSON file.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    };
+
+    window.exportTransactionsCSV = function () {
+      const headers = ['Date', 'Type', 'Category', 'Member', 'Payment Mode', 'Amount', 'Notes'];
+      const rows = state.transactions.map(t => [
+        t.date,
+        t.type,
+        `"${(t.category || '').replace(/"/g, '""')}"`,
+        `"${(t.memberName || 'Club').replace(/"/g, '""')}"`,
+        t.paymentMode,
+        t.amount,
+        `"${(t.notes || '').replace(/"/g, '""')}"`
+      ].join(','));
+
+      const csv = [headers.join(','), ...rows].join('\n');
+      downloadFile(csv, `club_transactions_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Transactions CSV exported!');
+    };
+
+    window.exportMembersCSV = function () {
+      const headers = ['Name', 'Phone', 'Role', 'Status', 'Total Contributed', 'Pending Dues'];
+      const rows = state.members.map(m => {
+        const { contributed, pendingDues } = getMemberStats(m.id);
+        return [
+          `"${(m.name || '').replace(/"/g, '""')}"`,
+          `"${(m.phone || '').replace(/"/g, '""')}"`,
+          m.role,
+          m.status,
+          contributed,
+          pendingDues
+        ].join(',');
+      });
+
+      const csv = [headers.join(','), ...rows].join('\n');
+      downloadFile(csv, `club_members_summary_${todayISO()}.csv`, 'text/csv;charset=utf-8;');
+      showToast('Member Summary CSV exported!');
+    };
+
+    async function clearAllRecordsInternal() {
+      if (useCloud && fbUser) {
+        for (const colName of ['members', 'transactions', 'splits']) {
+          const snap = await getDocs(getColRef(colName));
+          for (const d of snap.docs) {
+            await deleteDoc(getDocRef(colName, d.id));
+          }
+        }
+      } else {
+        state.members = [];
+        state.transactions = [];
+        state.splits = [];
+        renderAll();
+      }
+    }
+
+    window.confirmClearData = function () {
+      openConfirmModal(
+        'Clear All Club Records',
+        'This will wipe all members, transactions, and match splits so you can start fresh. Your admin login and club settings will be preserved.',
+        async () => {
+          await clearAllRecordsInternal();
+          showToast('All records cleared. Ready to start fresh!', 'info');
+        }
+      );
+    };
+
+    // =========================================================================
+    // ADMIN SETTINGS FORM
+    // =========================================================================
+    document.getElementById('settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      state.settings.clubName = document.getElementById('set-club-name').value.trim();
+      state.settings.currency = document.getElementById('set-currency').value.trim() || '₹';
+      state.settings.adminUser = document.getElementById('set-admin-user').value.trim();
+      state.settings.adminPass = document.getElementById('set-admin-pass').value;
+
+      if (useCloud && fbUser) {
+        await setDoc(getDocRef('settings', 'club_config'), state.settings, { merge: true });
+      }
+      syncBrandingUI();
+      renderAll();
+      document.getElementById('sidebar-admin-user').textContent = state.settings.adminUser;
+      showToast('Club & Admin settings saved!');
+    });
+
+    // Boot Application
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
